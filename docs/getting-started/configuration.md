@@ -2,14 +2,15 @@
 
 ## AI Model Selection
 
-Model settings come from two sources, applied in this order:
+Model settings come from three sources, applied in this order:
 
 1. The `model:` block of a YAML config file (`configs/models.yaml` by default).
-2. `LABHARNESS_*` environment variables, which override any value from the file.
+2. `LABHARNESS_*` lines in a `.env` file in the current directory.
+3. `LABHARNESS_*` environment variables.
 
-Anything not set by either falls back to the built-in defaults
-(`provider: anthropic`, `model: claude-sonnet-4-20250514`, `temperature: 0.0`,
-`max_tokens: 4096`).
+Later sources override earlier ones. Anything not set by any of them falls back
+to the built-in defaults (`provider: anthropic`,
+`model: claude-sonnet-4-20250514`, `temperature: 0.0`, `max_tokens: 4096`).
 
 ### Config file
 
@@ -37,9 +38,9 @@ DeepSeek — uncomment the one you want.
 
 !!! note
     Some entry points (for example the web GUI and the MCP server tools) load
-    settings without a config path, so they only see environment variables and
-    the built-in defaults. Use environment variables if you want one setting to
-    apply everywhere.
+    settings without a config path, so they only see `.env`, environment
+    variables and the built-in defaults. Use one of those if you want a setting
+    to apply everywhere.
 
 ### Environment variables
 
@@ -80,10 +81,9 @@ export LABHARNESS_BASE_URL=http://localhost:8000/v1
 
 `labharness setup` asks for a provider, model and API key, then writes the
 answers as `LABHARNESS_*` lines to a `.env` file in the current directory and
-tests the connection. LabAgent's settings loader does not read `.env` itself
-(litellm may pick it up once it is imported, but settings are often loaded
-before that), so export those variables in your shell, or load the file with
-your usual tooling, before running other commands.
+tests the connection. Every later command run from that directory reads the
+file; a variable set in your shell takes precedence over the same line in
+`.env`. The file may contain your API key, so do not commit it.
 
 ## Instrument Configuration
 

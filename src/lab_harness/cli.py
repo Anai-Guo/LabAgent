@@ -236,7 +236,7 @@ def cmd_setup(args: argparse.Namespace, settings: Settings) -> None:
     if base_url:
         lines.append(f"LABHARNESS_BASE_URL={base_url}")
 
-    env_path.write_text("\n".join(lines) + "\n")
+    env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\nConfiguration saved to {env_path}")
 
     # Step 5: Test connection
