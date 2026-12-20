@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Anai-Guo/LabAgent/actions/workflows/ci.yml"><img src="https://github.com/Anai-Guo/LabAgent/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python">
-  <img src="https://img.shields.io/badge/tests-691%20passed-brightgreen.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/tests-693%20passed-brightgreen.svg" alt="Tests">
   <img src="https://img.shields.io/badge/templates-46-orange.svg" alt="Templates">
   <img src="https://img.shields.io/badge/instruments-68%20models-blue.svg" alt="Instruments">
   <img src="https://img.shields.io/badge/AI%20models-4%20providers-purple.svg" alt="Models">
@@ -27,7 +27,7 @@ Every block above is real: live SSE activity stream, AI-picked measurement type 
 ## Quick Start
 
 ```bash
-pip install git+https://github.com/Anai-Guo/LabAgent.git
+pip install "lab-agent[web] @ git+https://github.com/Anai-Guo/LabAgent.git"
 labharness setup    # one-time: pick AI provider, drop API key
 labharness web      # opens http://127.0.0.1:8080
 ```

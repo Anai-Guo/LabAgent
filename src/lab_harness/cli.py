@@ -158,7 +158,14 @@ def cmd_procedures(args: argparse.Namespace, settings: Settings) -> None:
 
 def cmd_web(args: argparse.Namespace, settings: Settings) -> None:
     """Start the adaptive Web GUI."""
-    from lab_harness.web.app import run_web
+    try:
+        from lab_harness.web.app import run_web
+    except ModuleNotFoundError as exc:
+        if exc.name != "fastapi":
+            raise
+        print("Error: fastapi is required for the Web GUI.")
+        print('Install it with:  pip install "lab-agent[web]"')
+        sys.exit(1)
 
     run_web(host=args.host, port=args.port)
 

@@ -4,7 +4,7 @@ The `/experiment` page is the fully-automated Web flow: enter your research dire
 
 ## Opening the Page
 
-Start the web server and open the guided experiment URL:
+Start the web server (it needs the `web` extra: `pip install "lab-agent[web]"`) and open the guided experiment URL:
 
 ```bash
 labharness web --port 8080

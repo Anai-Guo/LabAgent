@@ -5,6 +5,9 @@ LabAgent includes a browser-based interface with two main views: a **Dashboard**
 ## Getting Started
 
 ```bash
+# Requires the web extra
+pip install "lab-agent[web]"
+
 # Start the web server
 labharness web
 
