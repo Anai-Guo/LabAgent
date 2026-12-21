@@ -12,6 +12,7 @@ labharness propose hall
 
 ## 3. Launch the Web GUI
 ```bash
+pip install "lab-agent[web]"
 labharness web
 ```
 Open http://localhost:8080 in your browser.

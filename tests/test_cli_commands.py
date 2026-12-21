@@ -130,6 +130,23 @@ def test_cmd_panel_without_textual_exits(monkeypatch, capsys):
     assert "textual is required" in capsys.readouterr().out
 
 
+def test_cmd_web_without_fastapi_exits(monkeypatch, capsys):
+    monkeypatch.delitem(sys.modules, "lab_harness.web.app", raising=False)
+    monkeypatch.setitem(sys.modules, "fastapi", None)
+    with pytest.raises(SystemExit) as exc:
+        cli.cmd_web(argparse.Namespace(host="127.0.0.1", port=8080), None)
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "fastapi is required" in out
+    assert "lab-agent[web]" in out
+
+
+def test_cmd_web_does_not_hide_other_missing_modules(monkeypatch):
+    monkeypatch.setitem(sys.modules, "lab_harness.web.app", None)
+    with pytest.raises(ModuleNotFoundError):
+        cli.cmd_web(argparse.Namespace(host="127.0.0.1", port=8080), None)
+
+
 def test_cmd_web_forwards_host_and_port(monkeypatch):
     calls = []
     fake = types.ModuleType("lab_harness.web.app")
