@@ -75,8 +75,9 @@ class Analyzer:
         # Use POSIX-style paths so the substituted strings are valid Python
         # literals on all platforms (Windows backslashes would otherwise
         # trigger \U, \A, \R... escape errors when the script is executed).
-        data_str = Path(data_path).as_posix()
-        out_str = Path(self.output_dir).as_posix()
+        # They must be absolute because run_script() changes the working directory.
+        data_str = Path(data_path).resolve().as_posix()
+        out_str = Path(self.output_dir).resolve().as_posix()
         script = template.replace("{{DATA_PATH}}", data_str)
         script = script.replace("{{OUTPUT_DIR}}", out_str)
         return script
@@ -126,8 +127,8 @@ class Analyzer:
 
         user_msg = (
             f"Measurement type: {measurement_type}\n"
-            f"Data file: {data_path}\n"
-            f"Output directory: {self.output_dir}\n\n"
+            f"Data file: {Path(data_path).resolve()}\n"
+            f"Output directory: {Path(self.output_dir).resolve()}\n\n"
             f"Data preview:\n{data_preview}\n"
         )
         if custom_instructions:
@@ -254,7 +255,7 @@ class Analyzer:
     def run_script(self, script_path: Path, timeout: int = 120) -> AnalysisResult:
         """Execute analysis script in subprocess with timeout."""
         result = subprocess.run(
-            ["python", str(script_path)],
+            ["python", str(script_path.resolve())],
             capture_output=True,
             text=True,
             timeout=timeout,

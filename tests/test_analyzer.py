@@ -74,3 +74,24 @@ class TestAnalyzer:
         result = analyzer.save_script("x = 1\n", "nested_run")
         assert result.exists()
         assert result.parent == out
+
+    def test_analyze_with_relative_paths(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        """Relative data and output paths work although the script runs in the output directory."""
+        templates = tmp_path / "templates"
+        templates.mkdir()
+        (templates / "demo.py").write_text(
+            "from pathlib import Path\n"
+            'rows = Path("{{DATA_PATH}}").read_text().splitlines()\n'
+            'Path("{{OUTPUT_DIR}}", "demo.png").write_bytes(b"")\n'
+            'print(f"rows = {len(rows)}")\n',
+            encoding="utf-8",
+        )
+        monkeypatch.setattr("lab_harness.analysis.analyzer.TEMPLATES_DIR", templates)
+        monkeypatch.chdir(tmp_path)
+        Path("data.csv").write_text("x,y\n1,2\n", encoding="utf-8")
+
+        result = Analyzer(output_dir=Path("data/analysis")).analyze(Path("data.csv"), "demo")
+
+        assert result.extracted_values == {"rows": "2"}
+        assert [Path(f) for f in result.figures] == [Path("data/analysis/demo.png")]
+        assert (tmp_path / "data" / "analysis" / "demo.png").exists()
