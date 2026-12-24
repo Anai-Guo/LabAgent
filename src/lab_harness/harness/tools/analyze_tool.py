@@ -13,6 +13,7 @@ from lab_harness.harness.tools.base import BaseTool, ToolContext, ToolResult
 class AnalyzeInput(BaseModel):
     data_path: str
     measurement_type: str
+    output_dir: str = "./data/analysis"
     use_ai: bool = False
     interpret: bool = False
     custom_instructions: str = ""
@@ -43,7 +44,8 @@ class AnalyzeDataTool(BaseTool):
                     is_error=True,
                 )
 
-            analyzer = Analyzer()
+            # Joining keeps an absolute output_dir and resolves a relative one against cwd.
+            analyzer = Analyzer(output_dir=context.cwd / arguments.output_dir)
             result = analyzer.analyze(
                 data_path=data_path,
                 measurement_type=arguments.measurement_type,
