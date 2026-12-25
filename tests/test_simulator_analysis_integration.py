@@ -8,7 +8,7 @@ PNG/PDF figures and at least one extracted value.
 from __future__ import annotations
 
 import csv
-import shutil
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -20,7 +20,7 @@ from lab_harness.planning.plan_builder import build_plan_from_template
 # Only try to run these tests if numpy/matplotlib/pandas are importable in the
 # interpreter that would run the generated analysis script. Keeps CI friendly
 # if the scientific stack is not installed.
-_has_scipy_stack = shutil.which("python") is not None  # subprocess uses PATH's python
+_has_scipy_stack = all(importlib.util.find_spec(m) for m in ("numpy", "matplotlib", "pandas"))
 
 MEASUREMENT_TYPES = ["IV", "MR", "RT", "AHE"]
 
@@ -37,7 +37,7 @@ def test_simulate_then_analyze_produces_figures(tmp_path: Path, mt: str) -> None
       5. Assert at least one PNG figure was produced and stdout carries values.
     """
     if not _has_scipy_stack:
-        pytest.skip("python not on PATH")
+        pytest.skip("scientific stack not installed")
 
     plan = build_plan_from_template(mt)
     points = simulate(plan, mt, seed=1)
@@ -79,7 +79,7 @@ def test_ahe_three_column_csv_reads_v_xy_not_v_xx(tmp_path: Path) -> None:
     hysteresis loop), not from V_xx.
     """
     if not _has_scipy_stack:
-        pytest.skip("python not on PATH")
+        pytest.skip("scientific stack not installed")
 
     plan = build_plan_from_template("AHE")
     points = simulate(plan, "AHE", seed=1)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -115,6 +116,14 @@ class TestRunScript:
         script.write_text("raise SystemExit('boom')\n", encoding="utf-8")
         with pytest.raises(RuntimeError, match="Analysis failed: .*boom"):
             Analyzer(output_dir=tmp_path).run_script(script)
+
+    def test_script_runs_in_current_interpreter(self, tmp_path: Path, monkeypatch):
+        """The script uses the environment lab_harness runs in, even with no python on PATH."""
+        monkeypatch.setenv("PATH", str(tmp_path))
+        script = tmp_path / "env_analysis.py"
+        script.write_text("import sys\nprint('prefix =', sys.prefix)\n", encoding="utf-8")
+        result = Analyzer(output_dir=tmp_path).run_script(script)
+        assert result.extracted_values == {"prefix": sys.prefix}
 
     def test_script_source_read_back_as_utf8(self, tmp_path: Path, monkeypatch):
         """save_script writes UTF-8; run_script must read it back as UTF-8 under a cp1252 locale."""
