@@ -106,7 +106,7 @@ async def test_keyword_arguments_forwarded(monkeypatch):
     man = _record_calls(monkeypatch, manual_lookup_tool.ManualLookupTool)
 
     await server.search_literature("MR", sample_description="NiFe film")
-    await server.analyze_data("d.csv", "IV", use_ai=True, custom_instructions="fit", interpret=True)
+    await server.analyze_data("d.csv", "IV", output_dir="out", use_ai=True, custom_instructions="fit", interpret=True)
     await server.generate_skill("FMR", sample_description="YIG")
     await server.manual_lookup("Thorlabs", "PM100D", interface_or_topic="SCPI", search_web=False)
 
@@ -117,6 +117,7 @@ async def test_keyword_arguments_forwarded(monkeypatch):
         "fit",
         True,
     )
+    assert ana[0].output_dir == "out"
     assert (gen[0].measurement_type, gen[0].sample_description) == ("FMR", "YIG")
     assert (man[0].make, man[0].model, man[0].interface_or_topic, man[0].search_web) == (
         "Thorlabs",

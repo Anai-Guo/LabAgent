@@ -175,6 +175,7 @@ async def analyze_data(
         AnalyzeInput(
             data_path=data_path,
             measurement_type=measurement_type,
+            output_dir=output_dir,
             use_ai=use_ai,
             custom_instructions=custom_instructions,
             interpret=interpret,
