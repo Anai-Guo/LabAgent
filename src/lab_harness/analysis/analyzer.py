@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -255,7 +256,8 @@ class Analyzer:
     def run_script(self, script_path: Path, timeout: int = 120) -> AnalysisResult:
         """Execute analysis script in subprocess with timeout."""
         result = subprocess.run(
-            ["python", str(script_path.resolve())],
+            # Not a bare "python": PATH may point at another environment, or have none.
+            [sys.executable, str(script_path.resolve())],
             capture_output=True,
             text=True,
             timeout=timeout,
