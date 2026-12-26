@@ -41,6 +41,19 @@ def test_cmd_export_rejects_files_without_rows(tmp_path, capsys, content, messag
     assert message in capsys.readouterr().out
 
 
+def test_cmd_export_hdf5_without_h5py_prints_install_hint(tmp_path, monkeypatch, capsys):
+    src = tmp_path / "sweep.csv"
+    src.write_text("x,y\n1,2\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(sys.modules, "h5py", None)  # makes "import h5py" fail
+    with pytest.raises(SystemExit) as exc:
+        cli.cmd_export(_export_args(src, fmt="hdf5"), None)
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "pip install h5py" in out
+    assert "Exported" not in out
+
+
 def test_cmd_export_converts_numbers_and_honours_format_and_name(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     src = tmp_path / "sweep.csv"

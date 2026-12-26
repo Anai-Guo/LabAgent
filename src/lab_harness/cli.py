@@ -305,7 +305,11 @@ def cmd_export(args: argparse.Namespace, settings: Settings) -> None:
     name = args.name or data_path.stem
     config = ExportConfig(format=fmt, timestamp_prefix=True)
     exporter = DataExporter(config)
-    path = exporter.export(data, name=name, metadata={"source": str(data_path)}, fmt=fmt)
+    try:
+        path = exporter.export(data, name=name, metadata={"source": str(data_path)}, fmt=fmt)
+    except ImportError as exc:  # optional dependency of the HDF5 format
+        print(f"Error: {exc}")
+        sys.exit(1)
     print(f"Exported {len(data)} rows to {path}")
 
 
