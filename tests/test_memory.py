@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from lab_harness.memory.snapshot import MemorySnapshot
 from lab_harness.memory.store import MemoryStore
 
@@ -55,6 +57,41 @@ def test_search_fts(tmp_path: Path):
     results_mr = store.search("Magnetoresistance")
     assert len(results_mr) == 1
     assert results_mr[0].sample == "NiFe-20nm"
+
+
+@pytest.fixture
+def sample_store(tmp_path: Path) -> MemoryStore:
+    store = MemoryStore(db_path=tmp_path / "test.db")
+    store.record_experiment("HALL", sample="Si-wafer-001", notes="cooled to 1.5 K")
+    store.record_experiment("MR", sample="Pt/Co", notes="operator's second run")
+    store.record_experiment("AHE", sample="Al2O3(0001)/Cr2O3/Pt")
+    return store
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("Si-wafer-001", {"Si-wafer-001"}),
+        ("Pt/Co", {"Pt/Co"}),
+        ("Al2O3(0001)", {"Al2O3(0001)/Cr2O3/Pt"}),
+        ("1.5 K", {"Si-wafer-001"}),
+        ("operator's", {"Pt/Co"}),
+        ('"Si-wafer', {"Si-wafer-001"}),
+        ("Pt/Co HALL", set()),
+    ],
+)
+def test_search_matches_punctuation_literally(sample_store: MemoryStore, query: str, expected: set[str]):
+    assert {r.sample for r in sample_store.search(query)} == expected
+
+
+def test_search_keeps_fts5_syntax(sample_store: MemoryStore):
+    assert {r.sample for r in sample_store.search("waf*")} == {"Si-wafer-001"}
+    assert {r.sample for r in sample_store.search("wafer OR operator")} == {"Si-wafer-001", "Pt/Co"}
+
+
+@pytest.mark.parametrize("query", ["", "   ", "/"])
+def test_search_without_words_returns_nothing(sample_store: MemoryStore, query: str):
+    assert sample_store.search(query) == []
 
 
 def test_get_by_type(tmp_path: Path):

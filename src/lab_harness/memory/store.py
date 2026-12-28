@@ -24,6 +24,12 @@ class ExperimentRecord:
     notes: str = ""
 
 
+def _quote_terms(query: str) -> str:
+    """Turn free text into an FTS5 query that matches every word literally."""
+    terms = [t for t in query.split() if any(c.isalnum() for c in t)]
+    return " ".join('"' + t.replace('"', '""') + '"' for t in terms)
+
+
 @dataclass
 class MemoryStore:
     db_path: Path = Path("./data/memory.db")
@@ -87,7 +93,14 @@ class MemoryStore:
             return cursor.lastrowid
 
     def search(self, query: str, limit: int = 10) -> list[ExperimentRecord]:
-        """Full-text search across experiments."""
+        """Full-text search across experiments.
+
+        FTS5 query syntax (``CoFe*``, ``A OR B``) is supported. Text that is not a
+        valid FTS5 query, such as the sample name ``CoFeB-MgO``, is matched literally.
+        """
+        literal = _quote_terms(query)
+        if not literal:
+            return []
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             sql = (
@@ -95,7 +108,10 @@ class MemoryStore:
                 " JOIN experiments_fts f ON e.id = f.rowid"
                 " WHERE experiments_fts MATCH ? ORDER BY rank LIMIT ?"
             )
-            rows = conn.execute(sql, (query, limit)).fetchall()
+            try:
+                rows = conn.execute(sql, (query, limit)).fetchall()
+            except sqlite3.OperationalError:
+                rows = conn.execute(sql, (literal, limit)).fetchall()
         return [self._row_to_record(r) for r in rows]
 
     def get_recent(self, limit: int = 10) -> list[ExperimentRecord]:
