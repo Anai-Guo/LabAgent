@@ -33,13 +33,43 @@ class Skill:
     steps: str  # markdown body
 
 
-def load_skill_meta(path: Path) -> SkillMeta | None:
-    """Parse YAML frontmatter from a skill markdown file."""
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---"):
+def _split_frontmatter(path: Path) -> tuple[dict, str] | None:
+    """Return (frontmatter, body), or None if the file has no usable frontmatter."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except UnicodeDecodeError as exc:
+        logger.warning("Ignoring skill file %s: not valid UTF-8 (%s)", path, exc)
         return None
-    end = text.index("---", 3)
-    front = yaml.safe_load(text[3:end])
+    if not lines or lines[0].rstrip() != "---":
+        return None
+    # The closing delimiter is a line of its own; "---" inside a value does not count.
+    end = next((i for i, line in enumerate(lines[1:], start=1) if line.rstrip() == "---"), None)
+    if end is None:
+        logger.warning("Ignoring skill file %s: frontmatter is not closed with '---'", path)
+        return None
+    try:
+        front = yaml.safe_load("\n".join(lines[1:end]))
+    except yaml.YAMLError as exc:
+        logger.warning("Ignoring skill file %s: invalid YAML frontmatter (%s)", path, exc)
+        return None
+    if not isinstance(front, dict):
+        logger.warning("Ignoring skill file %s: frontmatter is not a set of 'key: value' pairs", path)
+        return None
+    return front, "\n".join(lines[end + 1 :]).strip()
+
+
+def load_skill_meta(path: Path) -> SkillMeta | None:
+    """Parse YAML frontmatter from a skill markdown file.
+
+    Returns None if the frontmatter is missing or malformed.
+    """
+    parsed = _split_frontmatter(path)
+    if parsed is None:
+        return None
+    return _build_meta(parsed[0], path)
+
+
+def _build_meta(front: dict, path: Path) -> SkillMeta:
     return SkillMeta(
         name=front.get("name", path.stem),
         description=front.get("description", ""),
@@ -52,13 +82,11 @@ def load_skill_meta(path: Path) -> SkillMeta | None:
 
 def load_skill(path: Path) -> Skill | None:
     """Load full skill content."""
-    meta = load_skill_meta(path)
-    if meta is None:
+    parsed = _split_frontmatter(path)
+    if parsed is None:
         return None
-    text = path.read_text(encoding="utf-8")
-    end = text.index("---", 3) + 3
-    body = text[end:].strip()
-    return Skill(meta=meta, steps=body)
+    front, body = parsed
+    return Skill(meta=_build_meta(front, path), steps=body)
 
 
 class SkillRegistry:
