@@ -27,10 +27,16 @@ The scanner is configurable with a timeout (default 2000 ms per instrument) and 
 
 For instruments that do not appear on the VISA bus (standalone serial devices, Arduino-based controllers, custom hardware), a separate serial scanner enumerates all available COM ports using pyserial. Serial scanning is non-invasive: it lists ports and their metadata (manufacturer, description, serial number) without sending any commands, since probing serial devices can interfere with running equipment.
 
-```bash
-# Serial ports are included automatically in the scan
-labharness scan
+This scanner is not part of `labharness scan`, which only uses PyVISA. Call it from Python (it needs `pip install pyserial`):
+
+```python
+from lab_harness.discovery.serial_scanner import scan_serial_ports
+
+for port in scan_serial_ports():
+    print(port.resource, port.vendor, port.model)
 ```
+
+Serial ports that VISA itself lists (`ASRL...`) do appear in `labharness scan`, and they are sent the `*IDN?` query like any other VISA resource.
 
 ### Scan Output
 
