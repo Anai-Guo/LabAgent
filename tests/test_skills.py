@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from lab_harness.skills.registry import SkillRegistry, load_skill, load_skill_meta
+
+MALFORMED = {
+    "unclosed": b"---\nname: Broken\n",
+    "invalid_yaml": b"---\nname: [broken\n---\nbody\n",
+    "empty": b"---\n---\nbody\n",
+    "not_a_mapping": b"---\njust text\n---\nbody\n",
+    "not_utf8": b"---\nname: \xb2\n---\nbody\n",
+}
 
 # The project-root skills/ directory contains ahe.md and sot.md.
 SKILLS_DIR = Path(__file__).parent.parent / "skills"
@@ -46,6 +56,25 @@ class TestLoadSkillMeta:
         bad = tmp_path / "bad.md"
         bad.write_text("# Nothing\n", encoding="utf-8")
         assert load_skill(bad) is None
+
+    @pytest.mark.parametrize("content", MALFORMED.values(), ids=MALFORMED.keys())
+    def test_malformed_frontmatter_is_reported(self, tmp_path: Path, caplog, content: bytes):
+        """Malformed frontmatter gives None and a warning naming the file."""
+        bad = tmp_path / "bad.md"
+        bad.write_bytes(content)
+        assert load_skill_meta(bad) is None
+        assert load_skill(bad) is None
+        assert "bad.md" in caplog.text
+
+    def test_dashes_inside_value_do_not_end_frontmatter(self, tmp_path: Path):
+        """Only a '---' line closes the frontmatter."""
+        path = tmp_path / "iv.md"
+        path.write_text("---\nname: A---B\nmeasurement_type: IV\n---\n\nStep 1\n", encoding="utf-8")
+        skill = load_skill(path)
+        assert skill is not None
+        assert skill.meta.name == "A---B"
+        assert skill.meta.measurement_type == "IV"
+        assert skill.steps == "Step 1"
 
 
 # ------------------------------------------------------------------
@@ -101,3 +130,12 @@ class TestSkillRegistry:
         """Discover on a non-existent directory returns empty and logs warning."""
         reg = SkillRegistry(skills_dir=tmp_path / "no_such_dir")
         assert reg.discover() == []
+
+    def test_discover_skips_malformed_files(self, tmp_path: Path):
+        """One broken file does not hide the valid skills."""
+        for name, content in MALFORMED.items():
+            (tmp_path / f"{name}.md").write_bytes(content)
+        (tmp_path / "iv.md").write_text("---\nname: IV\nmeasurement_type: IV\n---\nbody\n", encoding="utf-8")
+        reg = SkillRegistry(skills_dir=tmp_path)
+        assert [m.measurement_type for m in reg.discover()] == ["IV"]
+        assert reg.get_skill("IV") is not None
