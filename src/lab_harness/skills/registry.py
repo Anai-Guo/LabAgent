@@ -94,7 +94,7 @@ class SkillRegistry:
 
     def __init__(self, skills_dir: Path | None = None):
         self.skills_dir = skills_dir or SKILLS_DIR
-        self._cache: dict[str, SkillMeta] = {}
+        self._cache: dict[str, SkillMeta] = {}  # keyed by upper-cased measurement type
 
     def discover(self) -> list[SkillMeta]:
         """Level 0: discover all skills, return metadata only."""
@@ -105,18 +105,18 @@ class SkillRegistry:
         for path in sorted(self.skills_dir.glob("*.md")):
             meta = load_skill_meta(path)
             if meta:
-                self._cache[meta.measurement_type] = meta
+                self._cache[str(meta.measurement_type).upper()] = meta
         return list(self._cache.values())
 
     def get_skill(self, measurement_type: str) -> Skill | None:
-        """Level 1: load full skill by measurement type."""
+        """Level 1: load full skill by measurement type (case-insensitive)."""
         meta = self._cache.get(measurement_type.upper())
         if meta is None:
             return None
         return load_skill(meta.path)
 
     def list_types(self) -> list[str]:
-        """Return available measurement types."""
+        """Return available measurement types, spelled as in the skill files."""
         if not self._cache:
             self.discover()
-        return list(self._cache.keys())
+        return [meta.measurement_type for meta in self._cache.values()]
