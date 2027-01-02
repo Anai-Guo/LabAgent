@@ -107,6 +107,18 @@ class TestSkillRegistry:
         reg.discover()
         assert reg.get_skill("ahe") is not None
 
+    def test_every_listed_type_can_be_loaded(self):
+        """Types declared in mixed case ('Delta', 'Hall') are reachable like the others."""
+        reg = SkillRegistry(skills_dir=SKILLS_DIR)
+        reg.discover()
+        types = reg.list_types()
+        assert {"Delta", "Hall"} <= set(types)
+        for declared in types:
+            for spelling in (declared, declared.lower(), declared.upper()):
+                skill = reg.get_skill(spelling)
+                assert skill is not None, spelling
+                assert skill.meta.measurement_type == declared
+
     def test_list_types(self):
         """list_types returns available measurement types."""
         reg = SkillRegistry(skills_dir=SKILLS_DIR)
